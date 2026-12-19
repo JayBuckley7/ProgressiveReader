@@ -48,11 +48,8 @@ export async function getTokenFromClerkBackend(): Promise<ClerkGoogleToken | nul
         });
 
         if (!response.ok) {
-          const errorText = await response.text().catch(() => "");
           appLog.error("[tokenBridge] Backend token request failed", {
             status: response.status,
-            statusText: response.statusText,
-            error: errorText,
           });
           return null;
         }
@@ -74,7 +71,7 @@ export async function getTokenFromClerkBackend(): Promise<ClerkGoogleToken | nul
           return { access_token: accessToken, expires_in: expiresIn };
         }
 
-        appLog.warn("[tokenBridge] Invalid token response from backend:", tokenData);
+        appLog.warn("[tokenBridge] Invalid token response from backend");
         return null;
       } finally {
         window.clearTimeout(timeoutId);
@@ -85,7 +82,7 @@ export async function getTokenFromClerkBackend(): Promise<ClerkGoogleToken | nul
         appLog.debug("[tokenBridge] Token request aborted");
         return null;
       }
-      appLog.warn("[tokenBridge] Error fetching token from Clerk backend:", error);
+      appLog.warn("[tokenBridge] Error fetching token from Clerk backend");
       return null;
     } finally {
       gDriveCacheService.deletePendingAPICall(cacheKey);

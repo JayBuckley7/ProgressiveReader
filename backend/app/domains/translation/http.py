@@ -14,11 +14,16 @@ def stream_translate_chapter_sse(*, service: TranslationService, req: TranslateR
     translated = ""
     yield "data: {\"status\": \"started\"}\n\n"
 
-    for part in service.stream_translate_chapter(req):
-        if not part:
-            continue
-        translated += part
-        yield f"data: {json.dumps({'content': part})}\n\n"
+    try:
+        for part in service.stream_translate_chapter(req):
+            if not part:
+                continue
+            translated += part
+            yield f"data: {json.dumps({'content': part})}\n\n"
+    except Exception:
+        yield 'data: {"error":"Translation failed"}\n\n'
+        yield "data: [DONE]\n\n"
+        return
 
     yield "data: " + json.dumps({"complete": True, "translated_text": translated}) + "\n\n"
     yield "data: [DONE]\n\n"
@@ -32,6 +37,10 @@ def stream_translate_segments_sse(*, service: TranslationService, req: Translate
         result = service.stream_translate_segments(req)
     except SegmentBoundaryError as error:
         yield "data: " + json.dumps({"error": str(error), "code": "segment_boundary_error"}) + "\n\n"
+        yield "data: [DONE]\n\n"
+        return
+    except Exception:
+        yield 'data: {"error":"Translation failed"}\n\n'
         yield "data: [DONE]\n\n"
         return
 

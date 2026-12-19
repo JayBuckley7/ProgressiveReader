@@ -81,7 +81,7 @@ class ClerkDriveProvider(DriveProvider):
                 logger.warning(
                     "[clerk-token] Failed to retrieve Google token from Clerk for provider=%s: %s",
                     provider,
-                    e,
+                    type(e).__name__,
                 )
                 continue
 

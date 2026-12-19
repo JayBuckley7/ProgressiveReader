@@ -10,7 +10,7 @@ substitutions:
   _COMMIT_SHA: "$COMMIT_SHA"  # Default to built-in COMMIT_SHA if not provided
 
 steps:
-  # 1) Load & parse frontend env vars (from Secret Manager) safely with jq
+  # 1) Load & parse frontend env vars (from Secret Manager) safely
   - name: "gcr.io/cloud-builders/gcloud"
     id: "Load Frontend Env Vars"
     entrypoint: "bash"

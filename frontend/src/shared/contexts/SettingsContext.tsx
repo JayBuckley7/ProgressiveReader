@@ -128,7 +128,7 @@ function syncReaderSettingsToStorage(settings: Settings): void {
 }
 
 function syncJpdbTestSettings(data: Record<string, any>): void {
-  const key = (import.meta.env.VITE_TEST_READER_JPDB_API_KEY || data.jpdb_api_key || data.jpdbApiKey || "").trim();
+  const key = (data.jpdb_api_key || data.jpdbApiKey || "").trim();
   if (key) {
     const encoded = encodeURIComponent(key);
     document.cookie = `jpdbApiKey=${encoded}; path=/;`;
