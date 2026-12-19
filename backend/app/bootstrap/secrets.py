@@ -80,8 +80,6 @@ def load_secrets_json_into_environ(*, env: MutableMapping[str, str], secret_path
             _set_env_key(env, key=str(key), value=value, override_env=override_env)
 
     logger.info("Loaded configuration from %s (override_env=%s)", secret_path, override_env)
-    if isinstance(config_data, dict):
-        logger.debug("Loaded config keys: %s", list(config_data.keys()))
 
     # If keys are configured, warn about test/live mismatches (do not mutate secrets at runtime).
     clerk_pub = env.get("VITE_CLERK_PUBLISHABLE_KEY", "")

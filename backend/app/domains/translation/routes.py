@@ -42,10 +42,10 @@ def translate_chapter():
         )
 
         req = TranslateRequest(**data)
-    except ValidationError as e:
-        return jsonify({"error": f"Invalid request: {str(e)}"}), 400
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except ValidationError:
+        return jsonify({"error": "Invalid request"}), 400
+    except ValueError:
+        return jsonify({"error": "Invalid request"}), 400
     except Exception as e:
         return jsonify({"error": "Invalid JSON payload"}), 400
 
@@ -68,13 +68,10 @@ def translate_chapter():
             return Response(stream_translate_chapter_sse(service=service, req=req), content_type="text/event-stream")
         else:
             result = service.translate_chapter(req)
-            current_app.logger.info(
-                f"Chapter translation successful. First 100 chars: {result.translated_text[:100]}..."
-            )
             return jsonify(result.model_dump())
 
     except Exception as e:
-        current_app.logger.error(f"Error calling OpenAI API for chapter: {e}", exc_info=True)
+        current_app.logger.error("translation request failed (%s)", type(e).__name__)
         return jsonify({"error": "Error during chapter translation"}), 500
 
 
@@ -96,10 +93,10 @@ def translate_segments():
             },
         )
         req = TranslateSegmentsRequest(**data)
-    except ValidationError as e:
-        return jsonify({"error": f"Invalid request: {str(e)}"}), 400
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except ValidationError:
+        return jsonify({"error": "Invalid request"}), 400
+    except ValueError:
+        return jsonify({"error": "Invalid request"}), 400
     except Exception:
         return jsonify({"error": "Invalid JSON payload"}), 400
 
@@ -130,7 +127,7 @@ def translate_segments():
         current_app.logger.warning("Segment translation boundaries were not preserved: %s", e)
         return jsonify({"error": str(e), "code": "segment_boundary_error"}), 502
     except Exception as e:
-        current_app.logger.error("Error calling OpenAI API for segments: %s", e, exc_info=True)
+        current_app.logger.error("translation request failed (%s)", type(e).__name__)
         return jsonify({"error": "Error during segment translation"}), 500
 
 

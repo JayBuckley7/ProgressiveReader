@@ -43,8 +43,8 @@ def google_token():
         try:
             response = controller.get_token(user_id=user_id)
             return jsonify(response.model_dump())
-        except ValidationError as e:
-            logger.error(f"Invalid token response: {e}")
+        except ValidationError:
+            logger.error("Invalid token response")
             return jsonify({'error': 'Invalid token response'}), 500
 
     except DriveProviderNotConfiguredError as e:
@@ -58,20 +58,11 @@ def google_token():
                 'message': 'Please connect your Google account in Clerk to use Google Drive features',
             }
         ), 404
-    except ValueError as e:
-        # Preserve legacy behavior for other ValueErrors from integration layer.
-        error_msg = str(e)
-        logger.error('[drive-token] Error: %s', error_msg)
-        return jsonify({'error': error_msg}), 400
-        
+    except ValueError:
+        return jsonify({'error': 'Invalid token request'}), 400
     except Exception as e:
-        logger.error('[drive-token] Unexpected error in google_token endpoint: %s', e, exc_info=True)
-        logger.error('[drive-token] Exception type: %s', type(e).__name__)
-        return jsonify({
-            'error': 'Internal server error',
-            'code': 'INTERNAL_ERROR',
-            'message': str(e)
-        }), 500
+        logger.error('[drive-token] Request failed (%s)', type(e).__name__)
+        return jsonify({'error': 'Internal server error', 'code': 'INTERNAL_ERROR'}), 500
 
 
 @drive_bp.route("/files", methods=["GET"])

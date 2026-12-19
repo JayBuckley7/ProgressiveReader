@@ -1,23 +1,28 @@
 #!/usr/bin/env bash
-set -eu
+set +x
+set -euo pipefail
+umask 077
 
-echo "逃 Loading frontend environment variables from PR-app-config..."
-
-apt-get update -y >/dev/null && apt-get install -y jq >/dev/null
-
-# Cloud Build substitution: ${PROJECT_ID} is a built-in Cloud Build variable
-SECRET_CONTENT="$(gcloud secrets versions access latest --secret=PR-app-config --project="${PROJECT_ID}")"
-
-VITE_CLERK_PUBLISHABLE_KEY="$(printf %s "$SECRET_CONTENT" | jq -r '.VITE_CLERK_PUBLISHABLE_KEY // empty')"
-VITE_GDRIVE_CLIENT_ID="$(printf %s "$SECRET_CONTENT" | jq -r '.VITE_GDRIVE_CLIENT_ID // empty')"
-VITE_GAPI_KEY="$(printf %s "$SECRET_CONTENT" | jq -r '.VITE_GAPI_KEY // empty')"
-
-[ -n "$VITE_CLERK_PUBLISHABLE_KEY" ] || { echo "笶・Missing VITE_CLERK_PUBLISHABLE_KEY"; exit 1; }
-[ -n "$VITE_GDRIVE_CLIENT_ID" ]      || { echo "笶・Missing VITE_GDRIVE_CLIENT_ID"; exit 1; }
-[ -n "$VITE_GAPI_KEY" ]              || { echo "笶・Missing VITE_GAPI_KEY"; exit 1; }
-
-printf %s "$VITE_CLERK_PUBLISHABLE_KEY" > /workspace/vite_clerk_key.txt
-printf %s "$VITE_GDRIVE_CLIENT_ID"     > /workspace/vite_gdrive_client.txt
-printf %s "$VITE_GAPI_KEY"             > /workspace/vite_gapi_key.txt
-
-echo "笨・Frontend environment variables extracted"
+# Only these browser-visible identifiers may enter the build context.
+gcloud secrets versions access latest --secret=PR-app-config --project="$PROJECT_ID" |
+python3 -c '
+import json, sys
+from pathlib import Path
+try:
+    config = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
+    fields = {
+        "VITE_CLERK_PUBLISHABLE_KEY": ("vite_clerk_key.txt", "pk_"),
+        "VITE_GDRIVE_CLIENT_ID": ("vite_gdrive_client.txt", ""),
+        "VITE_GAPI_KEY": ("vite_gapi_key.txt", "AIza"),
+    }
+    for key, (filename, prefix) in fields.items():
+        value = config[key]
+        if not isinstance(value, str) or not value.startswith(prefix) or not value.isprintable() or not value:
+            sys.exit("Invalid browser configuration")
+        if key == "VITE_GDRIVE_CLIENT_ID" and not value.endswith(".apps.googleusercontent.com"):
+            sys.exit("Invalid browser client ID")
+        with (Path("/workspace") / filename).open("x") as out:
+            out.write(value)
+except (ValueError, KeyError, TypeError, RecursionError):
+    sys.exit("Invalid configuration")
+'

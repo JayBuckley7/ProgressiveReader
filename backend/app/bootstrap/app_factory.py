@@ -41,10 +41,7 @@ def create_app(config_class=None) -> Flask:
         try:
             load_secrets_json_into_environ(env=os.environ, secret_path=secret_path)
         except Exception as e:
-            logging.error("Failed to load secrets from %s: %s", secret_path, e)
-            import traceback
-
-            logging.error("Traceback: %s", traceback.format_exc())
+            logging.error("Failed to load configuration (%s)", type(e).__name__)
             is_production = os.getenv("APP_ENV") == "prod"
             if is_production and secret_path == "/secrets/env.json":
                 logging.critical("CRITICAL: Failed to load production secrets. Application cannot start.")

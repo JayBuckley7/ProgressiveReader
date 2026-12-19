@@ -30,13 +30,13 @@ def prepare(destination, base_commit, base_image):
         raise ValueError('The serving image must be pinned by digest.')
     base_commit = subprocess.check_output(['git', 'rev-parse', '--verify', base_commit + '^{commit}'], cwd=ROOT, text=True).strip()
     destination.mkdir(parents=True)
-    # Explicitly include only frontend source tracked by git or new source files.
-    names = subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', 'frontend'], cwd=ROOT).decode().split('\0')
+    # Explicitly include only frontend source tracked by git.
+    names = subprocess.check_output(['git', 'ls-files', '-z', '--cached', 'frontend'], cwd=ROOT).decode().split('\0')
     for name in names:
         if not name:
             continue
         source = ROOT / name
-        if source.name.startswith('.env') or not source.is_file():
+        if source.is_symlink() or not source.resolve().is_relative_to(ROOT / 'frontend') or not source.is_file():
             continue
         target = destination / name
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -61,16 +61,16 @@ def prepare(destination, base_commit, base_image):
     # The actual app uses static_url_path="", so its root static handler wins
     # over the SPA fallback. Copy the explicit runtime route as well.
     current_web = (ROOT / 'backend/app/bootstrap/web.py').read_text(encoding='utf-8')
-    start = current_web.index('    @app.route("/ocr-runtime/')
-    end = current_web.index('    @app.route("/",', start)
     marker = '    from flask import send_from_directory, request\n'
+    start = current_web.index(marker) + len(marker)
+    end = current_web.index('    @app.route("/",', start)
     if web.count(marker) != 1:
         raise ValueError('Serving SPA configuration changed; review before releasing.')
     web = web.replace(marker, marker + '\n' + current_web[start:end])
     target = destination / 'overlay/app/bootstrap/web.py'
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(web, encoding='utf-8')
-    for source, target in [('ci/web-release.Dockerfile', 'Dockerfile'), ('ci/web-release.cloudbuild.yaml', 'cloudbuild.yaml'), ('ci/01-load-frontend-env.sh', 'ci/01-load-frontend-env.sh')]:
+    for source, target in [('.dockerignore', '.dockerignore'), ('.gcloudignore', '.gcloudignore'), ('ci/web-release.Dockerfile', 'Dockerfile'), ('ci/web-release.cloudbuild.yaml', 'cloudbuild.yaml'), ('ci/01-load-frontend-env.sh', 'ci/01-load-frontend-env.sh')]:
         out = destination / target
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text((ROOT / source).read_text(encoding='utf-8'), encoding='utf-8', newline='\n')

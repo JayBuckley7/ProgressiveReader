@@ -64,7 +64,7 @@ class DriveService:
         try:
             return self.integration.get_access_token_info(user_id)
         except Exception as e:
-            logger.error(f"Error getting access token info: {e}")
+            logger.error(f"Error getting access token info: {type(e).__name__}")
             raise
 
     def get_thumbnail(self, user_id: str, file_id: str, size: int = 420) -> tuple[bytes | None, str | None]:
