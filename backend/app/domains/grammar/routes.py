@@ -23,8 +23,8 @@ def _get_json_dict() -> dict:
 def validate_examples():
     try:
         data = _get_json_dict()
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except ValueError:
+        return jsonify({"error": "Invalid request"}), 400
 
     try:
         container = current_app.extensions["container"]
@@ -34,10 +34,10 @@ def validate_examples():
         )
         resp = controller.validate_examples(data)
         return jsonify(resp.model_dump())
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except ValueError:
+        return jsonify({"error": "Invalid request"}), 400
     except Exception as e:
-        current_app.logger.error(f"Error during grammar validation: {e}", exc_info=True)
+        current_app.logger.error("grammar request failed (%s)", type(e).__name__)
         return jsonify({"error": "Error during grammar validation"}), 500
 
 
@@ -47,8 +47,8 @@ def validate_examples():
 def teach_examples():
     try:
         data = _get_json_dict()
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except ValueError:
+        return jsonify({"error": "Invalid request"}), 400
 
     try:
         container = current_app.extensions["container"]
@@ -58,8 +58,8 @@ def teach_examples():
         )
         resp = controller.teach_examples(data)
         return jsonify(resp.model_dump())
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except ValueError:
+        return jsonify({"error": "Invalid request"}), 400
     except Exception as e:
-        current_app.logger.error(f"Error during grammar teaching generation: {e}", exc_info=True)
+        current_app.logger.error("grammar request failed (%s)", type(e).__name__)
         return jsonify({"error": "Error during grammar teaching generation"}), 500

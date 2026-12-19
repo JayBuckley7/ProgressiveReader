@@ -271,3 +271,18 @@ def test_translate_segments_rejects_empty_or_duplicate_segments(client, segments
     })
 
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_provider_errors_are_private(client, caplog, stream):
+    marker = "synthetic-private-value"
+    service = client.application.extensions["container"].make_translation_service.return_value
+    service.translate_chapter.side_effect = RuntimeError(marker)
+    service.stream_translate_chapter.side_effect = RuntimeError(marker)
+    response = client.post("/api/translate/chapter", json={
+        "api_key": marker, "content": "example", "target_lang": "English", "stream": stream,
+    })
+    assert response.status_code == (200 if stream else 500)
+    assert b"error" in response.data
+    assert marker not in response.get_data(as_text=True)
+    assert marker not in caplog.text

@@ -33,6 +33,29 @@ def configure_cors(app) -> None:
 def register_spa_routes(app) -> None:
     from flask import send_from_directory, request
 
+    # Flask's built-in static route can win before the SPA catch-all.
+    # Return directly so the SPA 404 handler cannot replace the denial.
+    import re
+    from urllib.parse import unquote
+
+    private_file = re.compile(
+        r"env[^/]*\.(?:json|ya?ml)|[^/]*\.(?:env|pem|key|p12|pfx|jks|keystore|tfstate|tfvars|"
+        r"sqlite3?|db|patch|diff|bak|backup|old|zip|tar|tgz|tar\.gz|7z|rar)|"
+        r"[^/]*(?:credentials|service[-_]?account|adminsdk|secret|gha-creds|-sa-key)[^/]*\.json|"
+        r"local\.properties|vite_[^/]*\.txt",
+        re.IGNORECASE,
+    )
+
+    @app.before_request
+    def deny_private_files():
+        for part in unquote(request.path).replace("\\", "/").split("/"):
+            name = part.rstrip(" ")
+            if (name.startswith(".") and name != ".well-known") or (
+                name.lower() in {"secrets", "backups", "snapshots", "archives"}
+                or private_file.fullmatch(name.rstrip("."))
+            ):
+                return "", 404
+
     @app.route("/ocr-runtime/<path:asset>")
     def ocr_runtime_asset(asset):
         # More specific than Flask's root static route (static_url_path="").

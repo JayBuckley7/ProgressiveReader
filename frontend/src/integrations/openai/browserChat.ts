@@ -22,8 +22,7 @@ export const browserOpenAiChatPort: LlmChatPort = {
     });
 
     if (!resp.ok) {
-      const text = await resp.text().catch(() => "");
-      throw new Error(text || `HTTP ${resp.status}`);
+      throw new Error(`HTTP ${resp.status}`);
     }
 
     const raw = (await resp.json()) as unknown;

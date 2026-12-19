@@ -14,23 +14,12 @@ docker build `
   --build-arg VITE_GAPI_KEY="$env:VITE_GAPI_KEY" `
   -t progressive-reader:local .
 
-# Create local test secret file (backend secrets only)
-# Frontend secrets are baked into the image via build args
-# NOTE: Replace with your actual secrets from env_dev.json
-@"
-{
-  "CLERK_SECRET_KEY": "YOUR_CLERK_SECRET_KEY_FROM_ENV_DEV_JSON",
-  "OPENAI_API_KEYS": [
-    "YOUR_OPENAI_KEY_1_FROM_ENV_DEV_JSON",
-    "YOUR_OPENAI_KEY_2_FROM_ENV_DEV_JSON",
-    "YOUR_OPENAI_KEY_3_FROM_ENV_DEV_JSON"
-  ]
-}
-"@ | Out-File -FilePath env.json -Encoding utf8
+if ($LASTEXITCODE -ne 0) { throw "Local image build failed" }
 
+# Mount the existing dev config read-only without creating another copy.
 # Run locally
-docker run --rm -p 8080:8080 `
-  -v "${PWD}\env.json:/secrets/env.json:ro" `
+docker run --rm -p 127.0.0.1:8080:8080 `
+  -v "${PWD}\env_dev.json:/secrets/env.json:ro" `
   -e APP_ENV=dev `
   progressive-reader:local
 
